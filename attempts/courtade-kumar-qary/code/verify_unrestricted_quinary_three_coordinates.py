@@ -73,10 +73,10 @@ def multiply_bounds(a, b, c, d):
         np.maximum(np.maximum(ac, ad), np.maximum(bc, bd)))
 
 
-def vector_enclosures(coefficients, k, b0, b1, bd, denominator):
+def vector_enclosures(coefficients, k, b0, b1, bd, denominator, q=Q):
     """Upper bound signed profile terms at center and enclose their derivatives."""
-    prior_low, prior_high = binary64(ratio(k, N))
-    lp_low, lp_high = binary64(log_range(ratio(k, N)))
+    _, prior_high = binary64(ratio(k, q**3))
+    lp_low, lp_high = binary64(log_range(ratio(k, q**3)))
     center_lo, center_hi = positive_polynomial(coefficients, b0, denominator)
     center_log_hi = upper(log_point_bounds(center_hi)[1]-lp_low)
     center_hi_product = upper(np.maximum(center_lo*center_log_hi, center_hi*center_log_hi))
@@ -86,11 +86,11 @@ def vector_enclosures(coefficients, k, b0, b1, bd, denominator):
     l_hi = upper(log_point_bounds(u_hi)[1]-lp_low)
     velocity_lo = velocity_hi = 0.
     for j, (a, b) in enumerate(bd):
-        column = Q*(j+1)*coefficients[:, j+1] - (3-j)*coefficients[:, j]
+        column = q*(j+1)*coefficients[:, j+1] - (3-j)*coefficients[:, j]
         velocity_lo = lower(velocity_lo + lower(column*np.where(column < 0, b, a)))
         velocity_hi = upper(velocity_hi + upper(column*np.where(column < 0, a, b)))
-    velocity_lo = lower(velocity_lo/(Q*denominator))
-    velocity_hi = upper(velocity_hi/(Q*denominator))
+    velocity_lo = lower(velocity_lo/(q*denominator))
+    velocity_hi = upper(velocity_hi/(q*denominator))
     slope_lo, slope_hi = multiply_bounds(velocity_lo, velocity_hi, l_lo, l_hi)
     return center, slope_lo, slope_hi
 
@@ -123,11 +123,12 @@ def concave_slopes(prefix):
             for a, b in zip(boundary, boundary[1:]) for _ in range(b-a)]
 
 
-def pair_majorants():
+def pair_majorants(q=Q):
     """Majorize row-plus-column counts at each size and maximum side length."""
-    maxima = np.full((PAIR+1, Q+1, PAIR+1), -1, dtype=np.int64)
-    for widths in combinations_with_replacement(range(Q+1), Q):
-        heights = tuple(sum(width > j for width in widths) for j in range(Q))
+    pair = q*q
+    maxima = np.full((pair+1, q+1, pair+1), -1, dtype=np.int64)
+    for widths in combinations_with_replacement(range(q+1), q):
+        heights = tuple(sum(width > j for width in widths) for j in range(q))
         counts = sorted((a+b for a, b in product(widths, heights)), reverse=True)
         extent = max(max(widths), max(heights))
         target = maxima[sum(widths), extent:]
@@ -135,25 +136,25 @@ def pair_majorants():
     feasible = maxima[:, :, 0] == 0
     slopes = {(int(k), int(e)): concave_slopes(maxima[k, e].tolist())
               for k, e in zip(*np.where(feasible))}
-    assert all(sum(row) == 2*Q*k for (k, _), row in slopes.items())
+    assert all(sum(row) == 2*q*k for (k, _), row in slopes.items())
     denominator = lcm(*(v.denominator for row in slopes.values() for v in row))
-    scaled = np.zeros((PAIR+1, Q+1, PAIR), dtype=np.int64)
+    scaled = np.zeros((pair+1, q+1, pair), dtype=np.int64)
     for (k, extent), row in slopes.items():
         scaled[k, extent] = [int(denominator*v) for v in row]
-    membership = (np.arange(PAIR+1)[:, None] > np.arange(PAIR)).astype(np.int64)
+    membership = (np.arange(pair+1)[:, None] > np.arange(pair)).astype(np.int64)
     return scaled, membership, feasible, denominator
 
 
-def extent_bounds(sizes):
+def extent_bounds(sizes, q=Q):
     """Necessary slice extents when the given axis has largest squared marginal."""
     totals = sizes.sum(axis=1)
     squares = (sizes*sizes).sum(axis=1)
-    mean_ceilings = (sizes+Q-1)//Q
+    mean_ceilings = (sizes+q-1)//q
     decreases = np.maximum(sizes[:, :, None]-sizes[:, None, :], 0)
     extent = np.zeros(sizes.shape, dtype=np.int64)
-    for width in range(1, Q+1):
+    for width in range(1, q+1):
         row = np.maximum(mean_ceilings[:, None, :], width-decreases).sum(axis=2)
-        fits = (Q-1)*row**2 + (totals[:, None]-row)**2 <= (Q-1)*squares[:, None]
+        fits = (q-1)*row**2 + (totals[:, None]-row)**2 <= (q-1)*squares[:, None]
         extent[fits] = width
     return extent
 
@@ -192,15 +193,16 @@ def make_profiles(sizes):
     return groups, reference, denominator
 
 
-def basis(retention, degree):
-    s = divide(sub(ONE, retention), Q)
+def basis(retention, degree, q=Q):
+    s = divide(sub(ONE, retention), q)
     shapes = [ONE]
     for _ in range(degree):
         shapes = [mul(shapes[0], s)] + [mul(value, retention) for value in shapes]
     return shapes
 
 
-def term_enclosures(term, center_basis, interval_basis, derivative_basis, denominator, prior, log_prior):
+def term_enclosures(term, center_basis, interval_basis, derivative_basis, denominator,
+                    prior, log_prior, q=Q):
     k, c1, c2, member = term
     coeffs = (k*denominator, c1, c2, member*denominator)
     def evaluate(values):
@@ -210,9 +212,9 @@ def term_enclosures(term, center_basis, interval_basis, derivative_basis, denomi
     value = add(mul(midpoint, sub(log_range(midpoint), log_prior)), sub(prior, midpoint))
     likelihood = evaluate(interval_basis)
     log_density = sub(log_range(likelihood), log_prior)
-    terms = [scale(b, Q*(j+1)*coeffs[j+1]-(3-j)*coeffs[j])
+    terms = [scale(b, q*(j+1)*coeffs[j+1]-(3-j)*coeffs[j])
              for j, b in enumerate(derivative_basis)]
-    velocity = divide(tuple(sum(v[i] for v in terms) for i in (0, 1)), Q*denominator)
+    velocity = divide(tuple(sum(v[i] for v in terms) for i in (0, 1)), q*denominator)
     return value, mul(velocity, log_density)
 
 

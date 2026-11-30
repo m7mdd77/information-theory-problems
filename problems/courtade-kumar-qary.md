@@ -96,6 +96,11 @@ In their 2014 paper introducing the most-informative Boolean function conjecture
   The balanced and unrestricted five-symbol attempts together certify
   every output-size pattern using compressed fibers.
 
+- **Balanced six-symbol three-coordinate case:** For $q=6$ and $n=3$,
+  permuted coordinate projections uniquely maximize information for
+  six equiprobable output labels throughout $0<\alpha<5/6$. The
+  verifier compares 2,100 eligible slice-size vectors with a slab.
+
 - **Ternary four-coordinate case:** For $q=3$ and $n=4$, the permuted
   coordinate projections uniquely maximize mutual information across
   the full noise range for arbitrary ternary quantizers. The balanced
