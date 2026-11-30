@@ -89,21 +89,17 @@ In their 2014 paper introducing the most-informative Boolean function conjecture
   projections uniquely maximize mutual information up to relabeling for
   every $0<\alpha<11/12$. See the twelve-symbol attempt and verifier.
 
-- **Three-coordinate cases:** For $q=3$ and $q=4$ with $n=3$, the permuted
+- **Three-coordinate cases:** For $q=3,4,5$ with $n=3$, the permuted
   coordinate projections are the unique maximizers across the full
-  noise range. The proof compresses each fiber to a coordinate downset
-  and verifies its cubic posterior profile. See the ternary and
-  quaternary three-coordinate attempts.
+  noise range. The ternary and quaternary attempts compress each fiber
+  to a coordinate downset and verify its cubic posterior profile.
+  The balanced and unrestricted five-symbol attempts together certify
+  every output-size pattern using compressed fibers.
 
 - **Ternary four-coordinate case:** For $q=3$ and $n=4$, the permuted
   coordinate projections uniquely maximize mutual information across
   the full noise range for arbitrary ternary quantizers. The balanced
   and unbalanced attempts together cover all output probability laws.
-
-- **Balanced five-symbol three-coordinate case:** With $q=5$ and $n=3$,
-  the permuted coordinate projections uniquely maximize mutual information
-  among quantizers with five equiprobable output labels. See the balanced
-  five-symbol attempt and exact verifier.
 
 ## Formal statement and certificate
 
